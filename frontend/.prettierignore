@@ -1,0 +1,6 @@
+# Prettier ignore
+.next/
+node_modules/
+public/
+*.min.js
+package-lock.json

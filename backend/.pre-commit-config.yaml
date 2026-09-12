@@ -1,0 +1,58 @@
+# =============================================================================
+# Pre-commit hook configuration
+# =============================================================================
+#
+# Install hooks:
+#   uv run pre-commit install
+#
+# Run manually against all files:
+#   uv run pre-commit run --all-files
+#
+# Update hook versions:
+#   uv run pre-commit autoupdate
+# =============================================================================
+
+repos:
+  # ---------------------------------------------------------------------------
+  # pre-commit-hooks — general file hygiene
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: end-of-file-fixer
+        name: Fix end of files
+      - id: trailing-whitespace
+        name: Trim trailing whitespace
+      - id: check-yaml
+        name: Check YAML syntax
+      - id: check-toml
+        name: Check TOML syntax
+      - id: check-merge-conflict
+        name: Check for merge conflict markers
+      - id: check-added-large-files
+        name: Check for large files
+        args: ["--maxkb=500"]
+      - id: debug-statements
+        name: Check for debug statements (pdb, breakpoint)
+
+  # ---------------------------------------------------------------------------
+  # Ruff — linter and import sorter
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.0
+    hooks:
+      - id: ruff
+        name: Ruff lint (with auto-fix)
+        args: ["--fix"]
+      - id: ruff-format
+        name: Ruff format
+
+  # ---------------------------------------------------------------------------
+  # Black — code formatter
+  # ---------------------------------------------------------------------------
+  - repo: https://github.com/psf/black
+    rev: 24.10.0
+    hooks:
+      - id: black
+        name: Black format
+        language_version: python3.12
