@@ -81,6 +81,18 @@ def load_csv(raw: bytes, filename: str) -> Dataset:
     return dataset
 
 
+def put_frame(frame: pd.DataFrame, filename: str) -> Dataset:
+    """Register a dataframe that did not arrive as a CSV upload (e.g. the demo)."""
+    dataset = Dataset(
+        id=uuid.uuid4().hex[:12],
+        filename=filename,
+        frame=frame,
+        uploaded_at=datetime.now(timezone.utc),
+    )
+    _STORE[dataset.id] = dataset
+    return dataset
+
+
 def get(dataset_id: str) -> Dataset:
     dataset = _STORE.get(dataset_id)
     if dataset is None:

@@ -58,3 +58,9 @@ worth defending.
 ## Stack
 
 FastAPI · pandas · Next.js 16 · React Three Fiber · TypeScript
+
+## AI COO / CSO copilot
+
+Built on the same rule, extended to operations and strategy: weekly brief, anomaly
+detection, forecasting, customer segments, growth-margin matrix, price what-ifs, and a
+check that AI-written text only contains computed numbers. See [docs/COPILOT.md](docs/COPILOT.md).
