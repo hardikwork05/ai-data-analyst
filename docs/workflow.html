@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI COO/CSO Copilot — Workflow</title>
+<meta name="claude:search" content="A workflow diagram of an AI COO and CSO business-analytics copilot. It shows how company data becomes verified facts, and how those facts become a weekly executive brief through a number-checking gate. Two annotated flowcharts, a table of grounding test cases, and a project timeline. Also known as a pipeline or architecture diagram.">
+<style>
+  :root { color-scheme: light dark; --bg:#fafaf9; --fg:#1c1917; --mute:#57534e; --line:#d6d3d1; --card:#ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161615; --fg:#f5f5f4; --mute:#a8a29e; --line:#3f3f3c; --card:#1f1f1d; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 40px 0 6px; }
+  p.lede { color: var(--mute); margin: 0 0 8px; }
+  figure { margin: 14px 0 0; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  figure svg { width: 100%; height: auto; display: block; color: var(--fg); }
+  figcaption { color: var(--mute); font-size: .9rem; margin-top: 10px; }
+  svg text { font-family: system-ui,-apple-system,"Segoe UI",sans-serif; fill: currentColor; }
+  .t { font-size: 13px; font-weight: 600; } .s { font-size: 11.5px; opacity: .75; } .h { font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }
+  .tag { font-size: 11px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: .92rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); }
+  tr:last-child td { border-bottom: 0; }
+  code { font: .85em ui-monospace,Menlo,Consolas,monospace; background: rgba(128,128,128,.15); padding: 1px 5px; border-radius: 4px; }
+  .ok { color:#16a34a; font-weight:700; } .no { color:#dc2626; font-weight:700; }
+  .tl { list-style:none; padding:0; margin:12px 0 0; border-left:2px solid var(--line); }
+  .tl li { padding: 0 0 14px 16px; position: relative; } .tl li::before { content:""; position:absolute; left:-6px; top:7px; width:10px; height:10px; border-radius:50%; background:#3b82f6; }
+  .tl b { display:block; }
+  .rule { border-left: 4px solid #f59e0b; background: var(--card); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 18px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI COO / CSO Copilot — how it works</h1>
+  <p class="lede">Company data in, a verified weekly executive brief out. One rule runs through all of it:</p>
+  <div class="rule"><b>Numbers are computed by code. Language is written afterwards, and checked.</b></div>
+
+  <h2>1 · From data to facts</h2>
+  <figure>
+    <svg viewBox="0 0 900 560" role="img" aria-label="Company data is mapped and cleaned, then feeds three operations analyses and four strategy analyses, which all produce Facts. A missing column produces a 'could not assess' note instead of a guess.">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+
+      <rect x="20" y="230" width="140" height="80" rx="10" fill="rgba(128,128,128,.10)" stroke="currentColor"/>
+      <text x="90" y="262" text-anchor="middle" class="t">Company data</text>
+      <text x="90" y="281" text-anchor="middle" class="s">orders, as a CSV</text>
+
+      <rect x="200" y="230" width="150" height="80" rx="10" fill="rgba(128,128,128,.10)" stroke="currentColor"/>
+      <text x="275" y="258" text-anchor="middle" class="t">Map &amp; clean</text>
+      <text x="275" y="277" text-anchor="middle" class="s">your columns → ours</text>
+      <text x="275" y="293" text-anchor="middle" class="s">derive revenue, profit</text>
+
+      <line x1="160" y1="270" x2="198" y2="270" stroke="currentColor" marker-end="url(#a)"/>
+
+      <text x="420" y="36" class="h" fill="#3b82f6" style="fill:#3b82f6">COO — how is it running?</text>
+      <g stroke="#3b82f6" fill="rgba(59,130,246,.10)">
+        <rect x="420" y="46" width="230" height="52" rx="8"/><rect x="420" y="110" width="230" height="52" rx="8"/><rect x="420" y="174" width="230" height="52" rx="8"/>
+      </g>
+      <text x="535" y="70" text-anchor="middle" class="t">KPIs vs targets</text><text x="535" y="87" text-anchor="middle" class="s">last 28 days vs the 28 before</text>
+      <text x="535" y="134" text-anchor="middle" class="t">Anomaly detection</text><text x="535" y="151" text-anchor="middle" class="s">weekly, per region</text>
+      <text x="535" y="198" text-anchor="middle" class="t">8-week forecast</text><text x="535" y="215" text-anchor="middle" class="s">reports its own backtest</text>
+
+      <text x="420" y="292" class="h" style="fill:#10b981">CSO — where to focus?</text>
+      <g stroke="#10b981" fill="rgba(16,185,129,.10)">
+        <rect x="420" y="302" width="230" height="52" rx="8"/><rect x="420" y="366" width="230" height="52" rx="8"/><rect x="420" y="430" width="230" height="52" rx="8"/><rect x="420" y="494" width="230" height="52" rx="8"/>
+      </g>
+      <text x="535" y="326" text-anchor="middle" class="t">Customer segments (RFM)</text><text x="535" y="343" text-anchor="middle" class="s">Champions → Lapsed</text>
+      <text x="535" y="390" text-anchor="middle" class="t">Pareto / ABC</text><text x="535" y="407" text-anchor="middle" class="s">who carries the revenue</text>
+      <text x="535" y="454" text-anchor="middle" class="t">Growth–margin matrix</text><text x="535" y="471" text-anchor="middle" class="s">star · cash cow · ? · dog</text>
+      <text x="535" y="518" text-anchor="middle" class="t">Price what-if</text><text x="535" y="535" text-anchor="middle" class="s">refuses if evidence is weak</text>
+
+      <g stroke="currentColor" fill="none" opacity=".7">
+        <polyline points="350,260 385,260 385,72 418,72" marker-end="url(#a)"/>
+        <polyline points="385,136 418,136" marker-end="url(#a)"/>
+        <polyline points="385,200 418,200" marker-end="url(#a)"/>
+        <polyline points="385,260 385,328 418,328" marker-end="url(#a)"/>
+        <polyline points="385,392 418,392" marker-end="url(#a)"/>
+        <polyline points="385,456 418,456" marker-end="url(#a)"/>
+        <polyline points="385,520 418,520" marker-end="url(#a)"/>
+        <line x1="385" y1="72" x2="385" y2="520"/>
+      </g>
+
+      <rect x="730" y="240" width="150" height="100" rx="10" fill="rgba(245,158,11,.12)" stroke="#f59e0b" stroke-width="2"/>
+      <text x="805" y="276" text-anchor="middle" class="t">Facts</text>
+      <text x="805" y="296" text-anchor="middle" class="s">statement</text>
+      <text x="805" y="312" text-anchor="middle" class="s">+ evidence numbers</text>
+      <text x="805" y="328" text-anchor="middle" class="s">+ method used</text>
+      <g stroke="currentColor" fill="none" opacity=".7">
+        <polyline points="650,72 690,72 690,270 728,270" marker-end="url(#a)"/>
+        <polyline points="650,136 690,136" /><polyline points="650,200 690,200"/>
+        <polyline points="650,328 690,328 690,300 728,300" marker-end="url(#a)"/>
+        <polyline points="650,392 690,392"/><polyline points="650,456 690,456"/><polyline points="650,520 690,520"/>
+        <line x1="690" y1="72" x2="690" y2="270"/><line x1="690" y1="300" x2="690" y2="520"/>
+      </g>
+
+      <rect x="20" y="420" width="330" height="86" rx="10" fill="none" stroke="#ef4444" stroke-dasharray="5 4"/>
+      <text x="35" y="446" class="t" style="fill:#ef4444">If a column is missing…</text>
+      <text x="35" y="466" class="s">the analysis says “Could not assess” and why.</text>
+      <text x="35" y="483" class="s">It never fills the gap with a guess.</text>
+      <line x1="275" y1="310" x2="275" y2="418" stroke="#ef4444" stroke-dasharray="5 4" marker-end="url(#a)"/>
+      <text x="283" y="372" class="tag" style="fill:#ef4444">column absent</text>
+    </svg>
+    <figcaption>Every analysis returns <b>Facts</b>, never free text. Only the date and revenue columns are required; anything the data can’t support is listed as skipped.</figcaption>
+  </figure>
+
+  <h2>2 · From facts to a trustworthy brief</h2>
+  <figure>
+    <svg viewBox="0 0 900 395" role="img" aria-label="Facts go to a template writer, always, and optionally to a local language model. The model's text must pass the grounding gate: if every figure matches a cited fact it is used, otherwise it is discarded and the template summary is used instead.">
+      <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+
+      <rect x="20" y="165" width="130" height="90" rx="10" fill="rgba(245,158,11,.12)" stroke="#f59e0b" stroke-width="2"/>
+      <text x="85" y="205" text-anchor="middle" class="t">Facts</text><text x="85" y="223" text-anchor="middle" class="s">computed by code</text>
+
+      <rect x="520" y="40" width="200" height="76" rx="10" fill="rgba(128,128,128,.10)" stroke="currentColor"/>
+      <text x="620" y="70" text-anchor="middle" class="t">Template writer</text>
+      <text x="620" y="89" text-anchor="middle" class="s">only restates facts</text>
+      <text x="620" y="104" text-anchor="middle" class="s">always available</text>
+
+      <rect x="210" y="275" width="210" height="90" rx="10" fill="rgba(128,128,128,.10)" stroke="currentColor"/>
+      <text x="315" y="303" text-anchor="middle" class="t">Local LLM (optional)</text>
+      <text x="315" y="322" text-anchor="middle" class="s">free, open-source (Ollama)</text>
+      <text x="315" y="338" text-anchor="middle" class="s">sees only facts · must cite ids</text>
+
+      <rect x="500" y="265" width="240" height="110" rx="12" fill="rgba(245,158,11,.14)" stroke="#f59e0b" stroke-width="2"/>
+      <text x="620" y="298" text-anchor="middle" class="t">Grounding gate</text>
+      <text x="620" y="318" text-anchor="middle" class="s">every figure must match</text>
+      <text x="620" y="334" text-anchor="middle" class="s">the fact its sentence cites</text>
+      <text x="620" y="356" text-anchor="middle" class="tag" style="fill:#f59e0b">no invented numbers</text>
+
+      <rect x="770" y="165" width="115" height="90" rx="10" fill="rgba(59,130,246,.12)" stroke="#3b82f6" stroke-width="2"/>
+      <text x="827" y="203" text-anchor="middle" class="t">Weekly brief</text><text x="827" y="221" text-anchor="middle" class="s">API · markdown</text>
+
+      <g stroke="currentColor" fill="none">
+        <polyline points="150,195 185,195 185,78 518,78" marker-end="url(#b)"/>
+        <polyline points="150,225 185,225 185,320 208,320" marker-end="url(#b)"/>
+        <line x1="420" y1="320" x2="498" y2="320" marker-end="url(#b)"/>
+        <polyline points="720,78 827,78 827,163" marker-end="url(#b)"/>
+      </g>
+      <text x="260" y="70" class="tag">always</text>
+      <text x="455" y="311" class="tag">draft</text>
+
+      <polyline points="740,320 827,320 827,257" stroke="#16a34a" stroke-width="2" fill="none" marker-end="url(#b)"/>
+      <text x="750" y="342" class="tag" style="fill:#16a34a">PASS</text>
+      <text x="780" y="342" class="s">use the LLM text</text>
+
+      <polyline points="590,265 590,118" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#b)"/>
+      <text x="600" y="200" class="tag" style="fill:#dc2626">FAIL</text>
+      <text x="600" y="215" class="s">discard it; the template</text>
+      <text x="600" y="229" class="s">summary is used instead</text>
+    </svg>
+    <figcaption>The language model is optional and sandboxed. If it’s offline, or writes even one number the code didn’t compute, the brief still ships — from the template.</figcaption>
+  </figure>
+
+  <h2>What the gate catches</h2>
+  <table>
+    <thead><tr><th>Case</th><th>Example</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Faithful</td><td>“Return rate stood at 6.1, target 6.0 [coo.kpi.return_rate_pct]”</td><td class="ok">Passes</td></tr>
+      <tr><td>Invented figure</td><td>“Returns cost us 84,000 a month [coo.kpi.return_rate_pct]”</td><td class="no">Rejected — 84,000 is not in any fact</td></tr>
+      <tr><td>Real number, wrong claim</td><td>“Return rate up 1.9 points [coo.kpi.return_rate_pct]” (1.9 exists, but not on that fact)</td><td class="no">Rejected — only strict mode catches it</td></tr>
+      <tr><td>No citation</td><td>“Return rate stood at 6.1.”</td><td class="no">Rejected — figures need a cited fact</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Where each box lives in the code</h2>
+  <table>
+    <thead><tr><th>Box</th><th>File</th></tr></thead>
+    <tbody>
+      <tr><td>Fact, “could not assess”</td><td><code>backend/app/services/copilot/facts.py</code></td></tr>
+      <tr><td>Map &amp; clean</td><td><code>…/copilot/schema.py</code></td></tr>
+      <tr><td>COO analyses</td><td><code>…/copilot/coo.py</code></td></tr>
+      <tr><td>CSO analyses</td><td><code>…/copilot/cso.py</code></td></tr>
+      <tr><td>Grounding gate</td><td><code>…/copilot/grounding.py</code></td></tr>
+      <tr><td>Brief + local LLM</td><td><code>…/copilot/brief.py</code></td></tr>
+      <tr><td>Demo company with planted problems</td><td><code>…/copilot/synthetic.py</code></td></tr>
+      <tr><td>Measured results</td><td><code>backend/evaluation/anomaly_benchmark.py</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Project path</h2>
+  <ul class="tl">
+    <li><b>Done — engine</b>COO + CSO analyses, grounding gate, brief, API, 64 passing tests, anomaly benchmark.</li>
+    <li><b>Weeks 1–2 — proposal</b>Pick the External Project Guide and submit the signed proposal (10 marks).</li>
+    <li><b>Next — evidence</b>Run on her real company data; LLM benchmark of grounded vs ungrounded answers.</li>
+    <li><b>Then — report and video</b>Report in the university format (40 marks) and the 5–10 minute reflection video recorded in the LMS (20 marks).</li>
+  </ul>
+</main>
+</body>
+</html>
