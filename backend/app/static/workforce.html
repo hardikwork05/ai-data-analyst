@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workplace</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2330;--mut:#667085;--line:#e3e7ee;--blue:#2f6fed;--green:#1a9d5a;--amber:#c98a07;--red:#d6453d;--soft:#eef3ff}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0 8px 0 0}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input,textarea{border:1px solid var(--line);border-radius:7px;padding:6px 8px;background:#fff}
+button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 11px;cursor:pointer}
+button:hover{background:#f1f4f9}button.pri{background:var(--blue);border-color:var(--blue);color:#fff}button.pri:hover{background:#2159c9}
+button.sm{padding:2px 8px;font-size:12px}
+.sp{flex:1}.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--soft);color:var(--blue)}
+.pill.red{background:#fdeceb;color:var(--red)}.pill.amber{background:#fff4dc;color:var(--amber)}.pill.green{background:#e4f6ec;color:var(--green)}
+nav{display:flex;gap:2px;padding:0 18px;background:#fff;border-bottom:1px solid var(--line);overflow:auto}
+nav button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;background:none}
+nav button.on{border-color:var(--blue);color:var(--blue);font-weight:600}
+main{padding:16px 18px;max-width:1200px;margin:0 auto}
+.hero{background:var(--soft);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.hero b{font-size:16px}.hero ul{margin:6px 0 0;padding-left:18px;color:var(--mut)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.big{font-size:26px;font-weight:700}.sub{color:var(--mut);font-size:12px}
+.row2{display:grid;gap:12px;grid-template-columns:1fr 1fr}@media(max-width:800px){.row2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--mut);font-weight:600}
+.ok{color:var(--green)}.watch{color:var(--amber)}.bad{color:var(--red)}
+.item{padding:8px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.chat{display:grid;grid-template-columns:200px 1fr;gap:12px;min-height:420px}@media(max-width:700px){.chat{grid-template-columns:1fr}}
+.chans{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;max-height:520px;overflow:auto}
+.chans div{padding:5px 8px;border-radius:6px;cursor:pointer}.chans div.on{background:var(--soft);color:var(--blue);font-weight:600}.chans small{display:block;color:var(--mut);padding:6px 8px 2px}
+.msgs{height:360px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.msg b{font-size:13px}.msg .t{color:var(--mut);font-size:11px;margin-left:6px}.msg.me{background:var(--soft);border-radius:8px;padding:3px 8px;margin:3px 0}
+.scale{display:flex;gap:6px}.scale button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.form label{display:block;margin:10px 0 3px;font-weight:600}.form input[type=text],.form input[type=number],.form textarea,.form select{width:100%}
+.bell{position:relative}.bell i{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:0 5px;font-style:normal}
+#notes{position:absolute;right:18px;top:52px;width:360px;max-height:70vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px #0002;padding:6px 12px;display:none;z-index:9}
+#notes.show{display:block}.n{padding:7px 0;border-bottom:1px solid var(--line)}.n.unread{font-weight:600}
+.note{font-size:12px;color:var(--mut);margin:6px 0}.err{color:var(--red);margin-top:6px}
+.legend span{margin-right:12px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Workplace</h1>
+  <label class="sub">Signed in as <select id="who"></select></label>
+  <span id="roleBadge" class="pill"></span>
+  <span class="sp"></span>
+  <span class="sub" id="today"></span>
+  <button id="advance" title="Simulates the next working day of data, then runs every alert rule">Run daily update</button>
+  <label class="sub"><input type="checkbox" id="auto"> auto</label>
+  <span id="adminTools"></span>
+  <button class="bell" id="bell">Notifications<i id="unread" hidden>0</i></button>
+</header>
+<div id="notes"></div>
+<nav id="tabs"></nav>
+<main id="view"></main>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S = null, uid = 1, tab = 'dashboard', channel = 'company', mounted = '', timer = null, auto = null;
+
+async function api(method, path, body) {
+  const sep = path.includes('?') ? '&' : '?';
+  const r = await fetch(`/api/v1/workforce${path}${sep}as_user=${uid}`, {
+    method, headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail || j.message || (j.error && j.error.message) || r.statusText);
+  return j;
+}
+
+/* ---------- small charts ---------- */
+function spark(series, color='#2f6fed', w=200, h=42) {
+  const pts = series.filter(p => p.value != null);
+  if (pts.length < 2) return '<svg width="' + w + '" height="' + h + '"></svg>';
+  const vals = pts.map(p => p.value), lo = Math.min(...vals), hi = Math.max(...vals), span = (hi - lo) || 1;
+  const d = series.map((p, i) => p.value == null ? null : [i / (series.length - 1) * (w - 4) + 2, h - 4 - (p.value - lo) / span * (h - 8)])
+    .filter(Boolean).map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${d}" fill="none" stroke="${color}" stroke-width="2"/></svg>`;
+}
+function lineChart(trend, keys, w=560, h=190) {
+  const L = 36, R = 8, T = 10, B = 22, iw = w - L - R, ih = h - T - B, n = trend.length;
+  let out = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:700px" role="img" aria-label="trend chart">`;
+  keys.forEach(k => {
+    const vals = trend.map(p => p[k.key]).filter(v => v != null); if (!vals.length) return;
+    const lo = k.lo ?? Math.min(...vals), hi = k.hi ?? Math.max(...vals), span = (hi - lo) || 1;
+    const d = trend.map((p, i) => p[k.key] == null ? null : [L + i / (n - 1) * iw, T + ih - (p[k.key] - lo) / span * ih])
+      .filter(Boolean).map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+    out += `<path d="${d}" fill="none" stroke="${k.color}" stroke-width="2"/>`;
+  });
+  out += `<line x1="${L}" y1="${T + ih}" x2="${w - R}" y2="${T + ih}" stroke="#e3e7ee"/>`;
+  out += `<text x="${L}" y="${h - 5}" font-size="10" fill="#667085">${esc(trend[0].day.slice(5))}</text><text x="${w - R}" y="${h - 5}" font-size="10" fill="#667085" text-anchor="end">${esc(trend[n - 1].day.slice(5))}</text></svg>`;
+  return out + '<div class="legend">' + keys.map(k => `<span><b style="color:${k.color}">&#9644;</b> ${k.label}</span>`).join('') + '</div>';
+}
+const statusCls = s => s === 'ok' ? 'ok' : s === 'watch' ? 'watch' : s === 'bad' ? 'bad' : '';
+const statusWord = s => ({ok: 'on target', watch: 'slightly below', bad: 'well off target'})[s] || 'no data yet';
+const fmt = v => v == null ? '–' : (Number.isInteger(v) ? v : (+v).toFixed(1));
+
+/* ---------- views ---------- */
+const role = () => S.me.user.role;
+const views = {
+  dashboard: {
+    mount: () => '<div id="dash"></div>',
+    update() {
+      const m = S.metrics, k = m.kpis, me = S.me, p = me.profile, r = role();
+      let h = `<div class="hero"><b>${esc(p.job_role)} dashboard</b><ul>${p.use_cases.map(u => `<li>${esc(u)}</li>`).join('')}</ul></div>`;
+      if (r === 'employee') {
+        h += '<div class="grid">' + p.metrics.map(c => `
+          <div class="card"><h3>${esc(c.label)}</h3><div class="big ${statusCls(c.status)}">${fmt(c.latest)}</div>
+          <div class="sub">7-day avg ${fmt(c.avg_7d)} · team ${fmt(c.team_avg_7d)} · target ${c.target}<br><span class="${statusCls(c.status)}">${statusWord(c.status)}</span></div>
+          ${spark(c.series)}</div>`).join('') + `
+          <div class="card"><h3>Check-in streak</h3><div class="big">${me.streak}</div><div class="sub">${me.checked_in_today ? 'Today is done' : '<b>Check in today</b> (Check-in tab)'}</div></div>
+          <div class="card"><h3>My tasks</h3><div class="big">${k.open_tasks}</div><div class="sub">${k.overdue_tasks} overdue · ${k.completed_7d} done this week</div></div></div>`;
+        const hist = me.history.map(c => ({day: c.day, mood: c.mood, workload: c.workload}));
+        if (hist.length > 2) h += `<div class="card"><h3>My mood and workload</h3>${lineChart(hist, [{key: 'mood', label: 'Mood', color: '#1a9d5a', lo: 1, hi: 5}, {key: 'workload', label: 'Workload', color: '#c98a07', lo: 1, hi: 5}])}</div>`;
+      } else {
+        h += `<div class="grid">
+          <div class="card"><h3>Checked in today</h3><div class="big">${k.checked_in_today}/${k.headcount}</div><div class="sub">people</div></div>
+          <div class="card"><h3>Average mood (7d)</h3><div class="big">${fmt(k.avg_mood_7d)}</div><div class="sub">out of 5 · workload ${fmt(k.avg_workload_7d)}</div></div>
+          <div class="card"><h3>Open tasks</h3><div class="big">${k.open_tasks}</div><div class="sub ${k.overdue_tasks ? 'bad' : ''}">${k.overdue_tasks} overdue</div></div>
+          <div class="card"><h3>On-time completion</h3><div class="big">${k.on_time_rate == null ? '–' : Math.round(k.on_time_rate * 100) + '%'}</div><div class="sub">${k.completed_7d} tasks done in 7 days</div></div></div>`;
+        h += '<div class="row2"><div class="card"><h3>Last 30 working days</h3>' + lineChart(m.trend, [
+          {key: 'mood', label: 'Mood (1-5)', color: '#1a9d5a', lo: 1, hi: 5}, {key: 'workload', label: 'Workload (1-5)', color: '#c98a07', lo: 1, hi: 5},
+          {key: 'checkin_rate', label: 'Check-in rate', color: '#2f6fed', lo: 0, hi: 1}]) + '</div>';
+        h += '<div class="card"><h3>Workflow</h3>' + Object.entries(m.workflow).map(([a, b]) => `<div class="item"><b>${b}</b> ${a.replace('_', ' ')}</div>`).join('') +
+          `<h3 style="margin-top:10px">Open alerts</h3>${S.alerts.length ? S.alerts.slice(0, 4).map(a => `<div class="item"><span class="pill ${a.level === 'high' ? 'red' : 'amber'}">${a.level}</span> ${esc(a.text)}</div>`).join('') : '<div class="sub">Nothing needs attention.</div>'}</div></div>`;
+        h += '<div class="card" style="margin-bottom:12px"><h3>Teams (7 days)</h3><table><tr><th>Team</th><th>People</th><th>Mood</th><th>Workload</th><th>Open</th><th>Overdue</th><th>Done</th></tr>' +
+          m.teams.map(t => `<tr><td>${esc(t.team)}</td><td>${t.headcount}</td><td class="${t.mood != null && t.mood < 3 ? 'bad' : ''}">${fmt(t.mood)}</td><td class="${t.workload > 3.5 ? 'bad' : ''}">${fmt(t.workload)}</td><td>${t.open_tasks}</td><td class="${t.overdue ? 'bad' : ''}">${t.overdue}</td><td>${t.completed_7d}</td></tr>`).join('') + '</table></div>';
+        h += '<h3 style="margin:14px 0 6px">KPIs by role</h3><div class="grid">' + m.kpi_board.map(c => `
+          <div class="card"><h3>${esc(c.team)} · ${esc(c.job_role)}</h3><div><b>${esc(c.label)}</b></div>
+          <div class="big ${statusCls(c.status)}">${fmt(c.avg_7d)}</div><div class="sub">target ${c.target} · <span class="${statusCls(c.status)}">${statusWord(c.status)}</span></div>${spark(c.series)}</div>`).join('') + '</div>';
+      }
+      $('#dash').innerHTML = h;
+    }
+  },
+  tasks: {
+    mount() {
+      return `<div class="row2"><div class="card"><h3>Tasks</h3><div id="tl"></div></div>
+        <div class="card form"><h3>New task</h3><label>Title</label><input type="text" id="tt">
+        <label>Assign to</label><select id="ta"></select><label>Due in (days)</label><input type="number" id="td" value="3" min="0" max="60">
+        <label>Priority</label><select id="tp"><option>low</option><option selected>normal</option><option>high</option></select>
+        <p><button class="pri" id="tgo">Create task</button></p><div class="err" id="terr"></div></div></div>`;
+    },
+    after() {
+      $('#tgo').onclick = async () => {
+        try { await api('POST', '/tasks', {title: $('#tt').value, assignee_id: +$('#ta').value, due_in_days: +$('#td').value, priority: $('#tp').value});
+          $('#tt').value = ''; $('#terr').textContent = ''; await refresh(); } catch (e) { $('#terr').textContent = e.message; }
+      };
+      $('#tl').onclick = async e => { const b = e.target.closest('button[data-t]'); if (b) { await api('PATCH', '/tasks/' + b.dataset.t, {status: b.dataset.s}); refresh(); } };
+    },
+    update() {
+      const me = S.me.user, r = role();
+      const ppl = r === 'employee' ? [me] : S.directory.filter(u => u.active && u.role !== 'admin' && (r === 'admin' || u.id === me.id || u.manager_id === me.id));
+      const sel = $('#ta'); const cur = sel.value;
+      sel.innerHTML = ppl.map(u => `<option value="${u.id}">${esc(u.name)} (${esc(u.job_role)})</option>`).join(''); if (cur) sel.value = cur;
+      $('#tl').innerHTML = S.tasks.length ? S.tasks.map(t => `<div class="item"><b>${esc(t.title)}</b>
+        ${t.overdue ? '<span class="pill red">overdue</span>' : ''} <span class="pill ${t.priority === 'high' ? 'amber' : ''}">${t.priority}</span><br>
+        <span class="sub">${r === 'employee' ? '' : esc(t.assignee) + ' · '}due ${t.due_day} · ${t.status}</span>
+        <div style="margin-top:4px">${['todo', 'doing', 'done'].filter(s => s !== t.status).map(s => `<button class="sm" data-t="${t.id}" data-s="${s}">${s}</button>`).join(' ')}</div></div>`).join('') : '<div class="sub">No tasks.</div>';
+    }
+  },
+  checkin: {
+    mount() {
+      const p = S.me.profile, c = S.me.checkin;
+      const mood = c ? c.mood : 3, load = c ? c.workload : 3;
+      const scale = (id, v) => `<div class="scale" id="${id}">${[1, 2, 3, 4, 5].map(n => `<button data-v="${n}" class="${n === v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+      return `<div class="card form" style="max-width:560px"><h3>Daily check-in · ${esc(S.today)}</h3>
+        <p class="sub">${S.me.checked_in_today ? 'You have already checked in today. Submitting again updates it.' : 'Takes about a minute. Your manager sees these answers.'}</p>
+        <label>How are you feeling? (1 low – 5 great)</label>${scale('mood', mood)}
+        <label>How heavy is your workload? (1 light – 5 too much)</label>${scale('load', load)}
+        ${p.metrics.map(m => `<label>${esc(m.label)} <span class="sub">(target ${m.target})</span></label><input type="number" step="${m.whole ? 1 : 0.1}" min="${m.lo}" ${m.hi != null ? 'max="' + m.hi + '"' : ''} data-m="${m.name}" value="${c ? '' : ''}">`).join('')}
+        <label>What did you get done?</label><textarea id="done" rows="2">${esc(c ? c.done_today : '')}</textarea>
+        <label>Anything blocking you? (optional)</label><input type="text" id="blk" value="${esc(c ? c.blocker : '')}">
+        <p><button class="pri" id="cgo">Submit check-in</button></p><div id="cmsg" class="note"></div></div>`;
+    },
+    after() {
+      document.querySelectorAll('.scale').forEach(sc => sc.onclick = e => { const b = e.target.closest('button'); if (!b) return; sc.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); });
+      $('#cgo').onclick = async () => {
+        const metrics = {}; document.querySelectorAll('[data-m]').forEach(i => { if (i.value !== '') metrics[i.dataset.m] = +i.value; });
+        try { await api('POST', '/checkin', {mood: +$('#mood .on').dataset.v, workload: +$('#load .on').dataset.v, done_today: $('#done').value, blocker: $('#blk').value, metrics});
+          $('#cmsg').textContent = 'Saved. Thank you.'; $('#cmsg').className = 'note ok'; refresh(); } catch (e) { $('#cmsg').textContent = e.message; $('#cmsg').className = 'err'; }
+      };
+    },
+    update() {}
+  },
+  chat: {
+    mount() {
+      return `<div class="chat"><div class="chans" id="chans"></div><div><div class="msgs" id="msgs"></div>
+        <div style="display:flex;gap:6px;margin-top:8px"><input id="mi" style="flex:1" placeholder="Write a message and press Enter"><button class="pri" id="ms">Send</button></div>
+        <div class="note">Direct messages are private to the two people, except that the admin can open any thread for audit; every such access is logged and visible in the Audit tab.</div><div class="err" id="cerr"></div></div></div>`;
+    },
+    after() {
+      const send = async () => { const t = $('#mi').value.trim(); if (!t) return;
+        try { await api('POST', '/messages', {channel, text: t}); $('#mi').value = ''; $('#cerr').textContent = ''; loadMsgs(true); } catch (e) { $('#cerr').textContent = e.message; } };
+      $('#ms').onclick = send; $('#mi').onkeydown = e => { if (e.key === 'Enter') send(); };
+      $('#chans').onclick = e => { const d = e.target.closest('[data-c]'); if (!d) return;
+        if (d.dataset.p && !confirm('This opens a private conversation between other people. The access will be recorded in the audit log. Continue?')) return;
+        channel = d.dataset.c; this.update(); loadMsgs(true); };
+    },
+    update() {
+      const chans = S.channels, priv = S.private_threads || [];
+      const grp = (list, title) => list.length ? `<small>${title}</small>` + list.map(c => `<div data-c="${esc(c.id)}" ${c.p ? 'data-p="1"' : ''} class="${c.id === channel ? 'on' : ''}">${esc(c.label)}</div>`).join('') : '';
+      $('#chans').innerHTML = grp(chans.filter(c => !c.id.startsWith('dm:')), 'Channels') + grp(chans.filter(c => c.id.startsWith('dm:')), 'Direct messages') +
+        grp(priv.map(t => ({id: t.id, label: `${t.label} (${t.messages})`, p: 1})), 'All private threads (audited)');
+      loadMsgs();
+    }
+  },
+  alerts: {
+    mount: () => '<div class="card"><h3>Open alerts</h3><div id="al"></div></div>',
+    update() {
+      $('#al').innerHTML = S.alerts.length ? S.alerts.map(a => `<div class="item"><span class="pill ${a.level === 'high' ? 'red' : 'amber'}">${a.level}</span>
+        <b>${esc(a.text)}</b><div class="sub">${esc(a.team)} · ${a.kind.replace('_', ' ')} · since ${a.day} · evidence: ${Object.entries(a.evidence).map(([k, v]) => k + '=' + JSON.stringify(v)).join(', ')}</div></div>`).join('')
+        : '<div class="sub">Nothing needs attention. Alerts open when a rule fires and close by themselves when the problem is gone.</div>';
+    }
+  },
+  people: {
+    mount() {
+      const add = role() === 'admin' ? `<div class="card form" style="margin-top:12px"><h3>Add a person (admin)</h3>
+        <div class="row2"><div><label>Name</label><input type="text" id="pn"></div><div><label>Team</label><input type="text" id="pt" value="Sales"></div>
+        <div><label>Job role</label><select id="pj"></select></div><div><label>Reports to</label><select id="pm"></select></div></div>
+        <p><button class="pri" id="pgo">Add person</button></p><div class="err" id="perr"></div></div>` : '';
+      return '<div class="card"><h3>People</h3><div id="pl"></div></div>' + add;
+    },
+    after() {
+      if (role() !== 'admin') return;
+      const jobs = ['Sales Executive', 'Support Agent', 'Operations Coordinator', 'HR Partner', 'Finance Analyst', 'Sales Manager', 'Support Lead', 'Operations Manager'];
+      $('#pj').innerHTML = jobs.map(j => `<option>${j}</option>`).join('');
+      $('#pm').innerHTML = S.directory.filter(u => u.active && u.role !== 'employee').map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('');
+      $('#pgo').onclick = async () => { const job = $('#pj').value;
+        try { await api('POST', '/employees', {name: $('#pn').value, role: job.match(/Manager|Lead/) ? 'manager' : 'employee', job_role: job, team: $('#pt').value, manager_id: +$('#pm').value});
+          $('#pn').value = ''; $('#perr').textContent = ''; refresh(); } catch (e) { $('#perr').textContent = e.message; } };
+      $('#pl').onclick = async e => { const b = e.target.closest('button[data-u]'); if (b) { await api('PATCH', '/employees/' + b.dataset.u, {active: b.dataset.a === '1'}); refresh(); } };
+    },
+    update() {
+      const r = role(), people = S.metrics.people, dir = Object.fromEntries(S.directory.map(u => [u.id, u]));
+      const rows = r === 'admin' ? S.directory.filter(u => u.role !== 'admin') : people.map(p => dir[p.id]);
+      const pm = Object.fromEntries(people.map(p => [p.id, p]));
+      $('#pl').innerHTML = '<table><tr><th>Name</th><th>Job role</th><th>Team</th><th>Checked in</th><th>Open tasks</th><th>Mood</th><th>Workload</th>' + (r === 'admin' ? '<th>Status</th>' : '') + '</tr>' +
+        rows.map(u => { const p = pm[u.id] || {}; return `<tr style="${u.active ? '' : 'opacity:.5'}"><td>${esc(u.name)}</td><td>${esc(u.job_role)}</td><td>${esc(u.team)}</td>
+          <td>${u.active ? (p.checked_in_today ? '<span class="ok">yes</span>' : '<span class="bad">no</span>') : '–'}</td><td>${p.open_tasks ?? '–'}</td>
+          <td class="${p.mood != null && p.mood <= 2.5 ? 'bad' : ''}">${fmt(p.mood)}</td><td class="${p.workload >= 4 ? 'bad' : ''}">${fmt(p.workload)}</td>
+          ${r === 'admin' ? `<td><button class="sm" data-u="${u.id}" data-a="${u.active ? 0 : 1}">${u.active ? 'Deactivate' : 'Reactivate'}</button></td>` : ''}</tr>`; }).join('') + '</table>';
+    }
+  },
+  audit: {
+    mount: () => '<div class="card"><h3>Audit log</h3><div class="sub">Admin changes and private-thread access, newest first.</div><div id="au"></div></div>',
+    async update() {
+      const rows = await api('GET', '/audit');
+      $('#au').innerHTML = '<table><tr><th>Day</th><th>Who</th><th>Action</th><th>Detail</th></tr>' + rows.map(a => `<tr><td>${a.day}</td><td>${esc(a.actor)}</td><td>${esc(a.action)}</td><td>${esc(a.detail)}</td></tr>`).join('') + '</table>';
+    }
+  }
+};
+
+/* ---------- chat messages ---------- */
+let lastSig = '';
+async function loadMsgs(force) {
+  if (tab !== 'chat' || !$('#msgs')) return;
+  try {
+    const list = await api('GET', '/messages?channel=' + encodeURIComponent(channel));
+    const sig = channel + list.length + (list.length ? list[list.length - 1].id : 0);
+    if (!force && sig === lastSig) return; lastSig = sig;
+    const box = $('#msgs'), stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+    box.innerHTML = list.length ? list.map(m => `<div class="msg ${m.sender_id === uid ? 'me' : ''}"><b>${esc(m.sender)}</b><span class="t">${m.day}</span><div>${esc(m.text)}</div></div>`).join('') : '<div class="sub">No messages yet. Say hello.</div>';
+    if (stick || force) box.scrollTop = box.scrollHeight;
+  } catch (e) { $('#msgs').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+
+/* ---------- shell ---------- */
+function tabsFor() {
+  const r = role(), t = [['dashboard', 'Dashboard'], ['tasks', 'Tasks']];
+  if (r !== 'admin') t.push(['checkin', 'Check-in']);
+  t.push(['chat', 'Chat']);
+  if (r !== 'employee') t.push(['alerts', 'Alerts (' + S.alerts.length + ')'], ['people', r === 'admin' ? 'People & access' : 'My team']);
+  if (r === 'admin') t.push(['audit', 'Audit']);
+  return t;
+}
+function draw() {
+  const r = role(), tabs = tabsFor();
+  if (!tabs.find(t => t[0] === tab)) tab = 'dashboard';
+  $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-k="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('');
+  const key = uid + '|' + tab;
+  if (mounted !== key) { $('#view').innerHTML = views[tab].mount(); mounted = key; lastSig = ''; views[tab].after && views[tab].after.call(views[tab]); }
+  views[tab].update();
+  $('#today').textContent = 'Working day: ' + S.today;
+  $('#roleBadge').textContent = S.me.user.job_role + ' · ' + r;
+  const u = $('#unread'); u.textContent = S.unread; u.hidden = !S.unread;
+  $('#adminTools').innerHTML = r === 'admin' ? '<button id="inj" title="Starts an overload scenario in a team, to see the alerts fire">Overload a team</button> <button id="rst">Reset demo</button>' : '';
+  if (r === 'admin') {
+    $('#inj').onclick = async () => { const t = prompt('Which team? (Sales, Support, Operations)', 'Operations'); if (t) { try { await api('POST', '/inject', {team: t}); } catch (e) { alert(e.message); } } };
+    $('#rst').onclick = async () => { if (confirm('Reset all demo data?')) { await api('POST', '/reset'); mounted = ''; refresh(); } };
+  }
+  $('#notes').innerHTML = (S.notifications.length ? '<div style="text-align:right;padding:6px 0"><button class="sm" id="mr">Mark all read</button></div>' : '') +
+    (S.notifications.map(n => `<div class="n ${n.read ? '' : 'unread'}"><span class="pill">${n.kind}</span> ${esc(n.text)}<div class="sub">${n.day}</div></div>`).join('') || '<div class="sub" style="padding:12px">No notifications.</div>');
+  const mr = $('#mr'); if (mr) mr.onclick = async () => { await api('POST', '/notifications/read'); refresh(); };
+}
+async function refresh() {
+  try { S = await api('GET', '/state'); draw(); } catch (e) { $('#view').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+$('#tabs').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) { tab = b.dataset.k; draw(); } };
+$('#bell').onclick = () => $('#notes').classList.toggle('show');
+$('#who').onchange = () => { uid = +$('#who').value; tab = 'dashboard'; channel = 'company'; mounted = ''; refresh(); };
+$('#advance').onclick = async () => { $('#advance').disabled = true; try { await api('POST', '/advance'); mounted = mounted; await refresh(); } finally { $('#advance').disabled = false; } };
+$('#auto').onchange = () => { clearInterval(auto); if ($('#auto').checked) auto = setInterval(() => $('#advance').click(), 3500); };
+
+(async function init() {
+  const dir = await api('GET', '/state').then(s => s.directory);
+  const byTeam = {}; dir.filter(u => u.active).forEach(u => (byTeam[u.team] = byTeam[u.team] || []).push(u));
+  $('#who').innerHTML = Object.entries(byTeam).map(([t, us]) => `<optgroup label="${esc(t)}">${us.map(u => `<option value="${u.id}">${esc(u.name)} — ${esc(u.job_role)}</option>`).join('')}</optgroup>`).join('');
+  $('#who').value = uid;
+  await refresh();
+  timer = setInterval(refresh, 3000);
+})();
+</script>
+</body>
+</html>

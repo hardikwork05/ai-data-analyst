@@ -64,3 +64,9 @@ FastAPI · pandas · Next.js 16 · React Three Fiber · TypeScript
 Built on the same rule, extended to operations and strategy: weekly brief, anomaly
 detection, forecasting, customer segments, growth-margin matrix, price what-ifs, and a
 check that AI-written text only contains computed numbers. See [docs/COPILOT.md](docs/COPILOT.md).
+
+## Workplace (role-based workforce system)
+
+Role dashboards, daily check-ins, tasks, chat, alerts and an admin console, with a daily data update
+and readable alert rules. See [docs/WORKFORCE.md](docs/WORKFORCE.md). Run the server and open
+`/api/v1/workforce/app`.
