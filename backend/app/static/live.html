@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI COO/CSO Copilot — Live Dashboard</title>
+<meta name="claude:search" content="A live business-analytics dashboard for a retail company. Orders stream in day by day while KPIs, early-warning alerts, regional health, forecasts, customer segments and price what-ifs update automatically. You can edit KPI targets, inject incidents, run what-ifs, and test AI-written claims against a number-checking gate. Looks like an operations control room or executive BI dashboard.">
+<style>
+  :root { color-scheme: light dark;
+    --bg:#f4f4f2; --fg:#1c1917; --mute:#6b6762; --line:#dcd9d4; --card:#ffffff; --soft:rgba(128,128,128,.10);
+    --ok:#16a34a; --watch:#d97706; --alert:#dc2626; --blue:#2563eb; --green:#059669; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131312; --fg:#f2f1ee; --mute:#a09b94; --line:#33322f; --card:#1d1d1b; --soft:rgba(255,255,255,.07);
+    --ok:#4ade80; --watch:#fbbf24; --alert:#f87171; --blue:#60a5fa; --green:#34d399; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; }
+  header h1 { font-size:1rem; margin:0; }
+  .pill { font-size:11px; font-weight:700; letter-spacing:.06em; padding:2px 8px; border-radius:99px; background:var(--soft); }
+  .pill.live { color:var(--ok); } .pill.live::before { content:"● "; animation:blink 1.2s infinite; } .pill.paused { color:var(--watch); }
+  @keyframes blink { 50% { opacity:.25; } }
+  .meta { color:var(--mute); font-size:12.5px; } .meta b { color:var(--fg); }
+  .spacer { flex:1; }
+  button, select, input { font:inherit; color:inherit; }
+  button { background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:5px 11px; cursor:pointer; }
+  button:hover { border-color:var(--blue); } button.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  select, input[type=number], textarea { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:5px 8px; }
+  main { max-width:1280px; margin:0 auto; padding:16px 18px 60px; display:grid; gap:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; min-width:0; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.07em; color:var(--mute); margin:0 0 10px; display:flex; justify-content:space-between; gap:8px; }
+  .summary { border-left:4px solid var(--blue); font-size:14.5px; }
+  .grid { display:grid; gap:14px; } .kpis { grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); }
+  .two { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); } .three { grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  @media (max-width:860px) { .two { grid-template-columns:1fr; } }
+  .kpi { border-left:4px solid var(--line); } .kpi.watch { border-left-color:var(--watch); } .kpi.alert { border-left-color:var(--alert); } .kpi.info { border-left-color:var(--ok); }
+  .kpi .lab { font-size:12px; color:var(--mute); } .kpi .val { font-size:25px; font-weight:700; letter-spacing:-.02em; }
+  .kpi .delta { font-size:12.5px; } .bad { color:var(--alert); } .good { color:var(--ok); } .warn { color:var(--watch); }
+  .kpi .tgt { font-size:11.5px; color:var(--mute); margin-top:2px; }
+  .flash { animation:flash 1.1s; } @keyframes flash { 0% { background:rgba(37,99,235,.22); } 100% { background:transparent; } }
+  .alert-item { border:1px solid var(--line); border-left:4px solid var(--watch); border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:13px; }
+  .alert-item.alert { border-left-color:var(--alert); } .alert-item small { color:var(--mute); display:block; margin-top:3px; }
+  .new { background:var(--alert); color:#fff; border-radius:4px; font-size:10px; font-weight:700; padding:1px 5px; margin-right:6px; }
+  .empty { color:var(--mute); font-style:italic; }
+  .reg { border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .reg h3 { margin:0 0 6px; font-size:14px; display:flex; justify-content:space-between; }
+  .reg .row { display:grid; grid-template-columns:1fr auto; font-size:12.5px; padding:2px 0; } .reg .row span:first-child { color:var(--mute); }
+  .reg.flag { border-color:var(--alert); box-shadow:0 0 0 1px var(--alert) inset; }
+  .ticker { display:flex; gap:6px; overflow:hidden; flex-wrap:nowrap; min-height:30px; }
+  .chip { white-space:nowrap; font-size:12px; border:1px solid var(--line); background:var(--soft); border-radius:99px; padding:3px 10px; animation:slide .5s; }
+  .chip.ret { border-color:var(--alert); color:var(--alert); } @keyframes slide { from { transform:translateY(-8px); opacity:0; } }
+  table { width:100%; border-collapse:collapse; font-size:13px; } th,td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); } th { font-size:11px; color:var(--mute); text-transform:uppercase; letter-spacing:.05em; }
+  .bar { height:8px; background:var(--soft); border-radius:4px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--green); }
+  .badge { font-size:11px; font-weight:700; padding:1px 7px; border-radius:99px; background:var(--soft); }
+  .Star { color:var(--ok); } .Dog { color:var(--alert); } .Cash\ cow { color:var(--blue); } .Question\ mark { color:var(--watch); }
+  label { font-size:12px; color:var(--mute); display:block; margin-bottom:2px; }
+  .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; align-items:end; }
+  textarea { width:100%; min-height:74px; resize:vertical; }
+  .fields input, .fields select { width:100%; min-width:0; }
+  .log { max-height:240px; overflow:auto; font-size:12.5px; } .log div { padding:4px 0; border-bottom:1px dashed var(--line); } .log b { font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; margin-right:6px; }
+  .k-alert b { color:var(--alert); } .k-clear b { color:var(--ok); } .k-edit b { color:var(--blue); } .k-inject b { color:var(--watch); } .k-whatif b { color:var(--green); }
+  .verdict { margin-top:8px; padding:8px 10px; border-radius:8px; font-size:13px; } .verdict.ok { background:rgba(22,163,74,.14); } .verdict.no { background:rgba(220,38,38,.13); }
+  svg { width:100%; height:auto; display:block; } svg text { fill:currentColor; font-family:inherit; }
+  .note { font-size:12px; color:var(--mute); margin-top:6px; }
+  details summary { cursor:pointer; color:var(--mute); font-size:12.5px; margin-top:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI COO / CSO Copilot</h1>
+  <span id="mode" class="pill">…</span>
+  <span class="meta">Simulated date <b id="hDate">—</b></span>
+  <span class="meta">Tick <b id="hTick">0</b></span>
+  <span class="meta">Orders processed <b id="hOrders">0</b></span>
+  <span class="meta">Today <b id="hToday">—</b></span>
+  <span class="spacer"></span>
+  <input id="scrub" type="range" min="0" max="0" value="0" style="display:none;width:160px" aria-label="Scrub through the recorded run">
+  <button id="btnPause">Pause</button>
+  <label style="margin:0;display:flex;align-items:center;gap:5px">Speed
+    <select id="speed"><option value="4000">Slow</option><option value="2000" selected>Normal</option><option value="700">Fast</option></select></label>
+  <button id="btnReset">Restart</button>
+</header>
+
+<main>
+  <div class="card summary" id="summary">Loading…</div>
+  <div class="grid kpis" id="kpis"></div>
+
+  <div class="grid two">
+    <div class="card"><h2>Daily revenue — last 75 days <span id="chartNote"></span></h2><div id="chart"></div></div>
+    <div class="card"><h2>Alerts now <span id="alertCount"></span></h2><div id="alerts"></div>
+      <details><summary>Completed-week anomalies (last 4 weeks)</summary><div id="anoms" style="margin-top:8px"></div></details></div>
+  </div>
+
+  <div class="card"><h2>Regional health — last 7 days vs each region's own normal</h2><div class="grid three" id="regions" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div></div>
+
+  <div class="card"><h2>Orders arriving <span id="tickerNote"></span></h2><div class="ticker" id="ticker"></div></div>
+
+  <div class="grid two">
+    <div class="card"><h2>Strategy — customers &amp; portfolio</h2>
+      <div id="segments"></div><div style="height:12px"></div><div id="matrix"></div><div class="note" id="abc"></div></div>
+    <div class="card"><h2>Next 8 weeks — revenue forecast</h2><div id="fc"></div><div class="note" id="fcNote"></div></div>
+  </div>
+
+  <div class="grid three">
+    <div class="card"><h2>Edit: company targets</h2>
+      <div class="fields">
+        <div><label>Gross margin ≥ (%)</label><input type="number" id="t_gross_margin_pct" step="0.5"></div>
+        <div><label>Return rate ≤ (%)</label><input type="number" id="t_return_rate_pct" step="0.5"></div>
+        <div><label>Delivery ≤ (days)</label><input type="number" id="t_avg_delivery_days" step="0.1"></div>
+      </div>
+      <p><button class="primary" id="btnTargets">Apply targets</button></p>
+      <div class="note">Every KPI verdict and alert re-judges against the new targets immediately. Try margin ≥ 20.</div></div>
+
+    <div class="card"><h2>Inject an incident</h2>
+      <div class="fields">
+        <div><label>What</label><select id="incKind"><option value="return_spike">Return spike</option><option value="delivery_delay">Delivery delay</option><option value="demand_drop">Demand drop</option></select></div>
+        <div><label>Where</label><select id="incRegion"><option>North</option><option>South</option><option>East</option><option selected>West</option></select></div>
+        <div><label>Days</label><input type="number" id="incDays" value="10" min="3" max="21"></div>
+      </div>
+      <p><button class="primary" id="btnInject">Inject</button></p>
+      <div class="note" id="injectNote">Plants the problem in upcoming days. Watch the alerts panel for how quickly it is caught.</div></div>
+
+    <div class="card"><h2>Price what-if</h2>
+      <div class="fields">
+        <div><label>Category</label><select id="wiCat"><option>Electronics</option><option>Apparel</option><option>Home</option><option>Grocery</option></select></div>
+        <div><label id="wiLab">Price change</label><input type="number" id="wiPct" value="-10" step="5"></div>
+      </div>
+      <p><button class="primary" id="btnWhatif">Simulate</button></p>
+      <div id="wiOut" class="note"></div></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card"><h2>Check a claim against the data</h2>
+      <textarea id="claim">Return rate stood at 6.1 percent, up 99 points [coo.kpi.return_rate_pct].</textarea>
+      <p style="margin:6px 0"><button class="primary" id="btnCheck">Run grounding gate</button>
+        <button id="btnExFaith">Insert a faithful example</button></p>
+      <div id="verdict"></div>
+      <div class="note">The gate accepts a sentence only if every number in it matches the fact it cites. Edit the numbers and see it catch you.</div></div>
+    <div class="card"><h2>Activity log — what changed</h2><div class="log" id="log"></div></div>
+  </div>
+</main>
+
+<script>
+const MODE = /*MODE*/'live'/*END*/;   // 'live' = FastAPI stream, 'replay' = recorded run of the same engine
+const API = location.pathname.replace(/\/dashboard\/?$/, '');
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf0 = v => Math.round(v).toLocaleString('en-IN'), nf1 = v => (+v).toLocaleString('en-IN', {maximumFractionDigits:1, minimumFractionDigits:1});
+
+const KPI = {
+  revenue:{lab:'Revenue · 28 days', f:nf0, up:true}, orders:{lab:'Orders · 28 days', f:nf0, up:true}, aov:{lab:'Average order value', f:nf0, up:true},
+  gross_margin_pct:{lab:'Gross margin', f:v=>nf1(v)+'%', up:true, pp:true}, return_rate_pct:{lab:'Return rate', f:v=>nf1(v)+'%', up:false, pp:true},
+  avg_delivery_days:{lab:'Delivery time', f:v=>nf1(v)+' days', up:false},
+};
+const REGION_METRICS = [['orders','Orders / 7d',nf0],['return_rate_pct','Return rate',v=>nf1(v)+'%'],['avg_delivery_days','Delivery',v=>nf1(v)+' d']];
+
+let es = null, timer = null, paused = false, snaps = [], idx = 0, prevKpi = {}, localEvents = [], replayTargets = null, whatifs = {};
+
+/* ------------------------------------------------------------------ render */
+function render(s) {
+  $('hDate').textContent = s.sim_date; $('hTick').textContent = s.tick; $('hOrders').textContent = nf0(s.orders_total);
+  $('hToday').textContent = s.orders_today + ' orders · ' + nf0(s.revenue_today);
+  $('summary').innerHTML = '<b>Summary.</b> ' + esc(s.summary);
+  renderKpis(s); renderChart(s); renderAlerts(s); renderRegions(s); renderTicker(s); renderStrategy(s); renderForecast(s); renderLog(s);
+  for (const m of ['gross_margin_pct','return_rate_pct','avg_delivery_days']) {
+    const el = $('t_' + m), t = s.company.targets[m]; if (t && document.activeElement !== el) el.value = t.value;
+  }
+  if (s.whatif && !$('wiOut').dataset.user) showWhatif(s.whatif);
+}
+
+function renderKpis(s) {
+  $('kpis').innerHTML = s.kpis.map(k => {
+    const m = k.id.split('.').pop(), d = KPI[m], e = k.evidence, t = s.company.targets[m];
+    const diff = d.pp ? (e.current - e.previous) : e.change_pct, unit = d.pp ? ' pts' : '%';
+    const worse = d.up ? diff < 0 : diff > 0, cls = Math.abs(e.change_pct) < 0.5 ? '' : (worse ? 'bad' : 'good');
+    const breach = t && (t.direction === 'at_least' ? e.current < t.value : e.current > t.value);
+    const changed = prevKpi[m] !== undefined && prevKpi[m] !== e.current;
+    prevKpi[m] = e.current;
+    const tgt = t ? `<div class="tgt">Target ${t.direction==='at_least'?'≥':'≤'} ${t.value} — <span class="${breach?'bad':'good'}">${breach?'missed':'met'}</span></div>` : '';
+    return `<div class="card kpi ${k.severity} ${changed?'flash':''}"><div class="lab">${d.lab}</div><div class="val">${d.f(e.current)}</div>
+      <div class="delta ${cls}">${diff>=0?'▲':'▼'} ${Math.abs(diff).toFixed(1)}${unit} vs previous 28 days</div>${tgt}</div>`;
+  }).join('');
+}
+
+function renderChart(s) {
+  const d = s.daily, W = 700, H = 230, L = 46, B = 24, T = 8, n = d.length, max = Math.max(...d.map(x => x.revenue)) * 1.1 || 1;
+  const bw = (W - L - 6) / n, y = v => H - B - (v / max) * (H - B - T);
+  const bars = d.map((x, i) => `<rect x="${L + i*bw + 1}" y="${y(x.revenue)}" width="${Math.max(1, bw-2)}" height="${H-B-y(x.revenue)}" rx="1.5" fill="${i===n-1?'var(--blue)':'currentColor'}" opacity="${i===n-1?1:.32}"><title>${x.date}: ${nf0(x.revenue)} (${x.orders} orders)</title></rect>`).join('');
+  const ma = d.map((x, i) => { const w = d.slice(Math.max(0, i-6), i+1); return [L + i*bw + bw/2, y(w.reduce((a, b) => a + b.revenue, 0) / w.length)]; });
+  const ticks = [0, .5, 1].map(f => `<line x1="${L}" x2="${W-4}" y1="${y(max*f/1.1)}" y2="${y(max*f/1.1)}" stroke="currentColor" opacity=".12"/><text x="${L-6}" y="${y(max*f/1.1)+4}" text-anchor="end" font-size="10" opacity=".6">${nf0(max*f/1.1/1000)}k</text>`).join('');
+  const xl = [0, Math.floor(n/2), n-1].map(i => `<text x="${L + i*bw}" y="${H-6}" font-size="10" opacity=".6" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${d[i].date.slice(5)}</text>`).join('');
+  $('chart').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Daily revenue bars with a 7-day average line">${ticks}${bars}<polyline fill="none" stroke="var(--green)" stroke-width="2" points="${ma.map(p => p.join(',')).join(' ')}"/>${xl}</svg>`;
+  $('chartNote').innerHTML = '<span style="color:var(--green)">— 7-day average</span>';
+}
+
+function renderAlerts(s) {
+  $('alertCount').textContent = s.alerts.length + ' active';
+  $('alerts').innerHTML = s.alerts.length ? s.alerts.map(a => {
+    const isNew = a.since_tick >= s.tick - 1 && s.tick > 0;
+    return `<div class="alert-item ${a.severity}">${isNew?'<span class="new">NEW</span>':''}${esc(a.statement)}<small>${a.severity.toUpperCase()} · since tick ${a.since_tick} · <code>${esc(a.id)}</code></small></div>`;
+  }).join('') : '<div class="empty">Nothing needs attention right now.</div>';
+  $('anoms').innerHTML = s.anomalies.length ? s.anomalies.map(a => `<div class="alert-item ${a.severity}">${esc(a.statement)}</div>`).join('') : '<div class="empty">None in the last four completed weeks.</div>';
+}
+
+function renderRegions(s) {
+  $('regions').innerHTML = s.regions.map(r => {
+    const flagged = REGION_METRICS.some(([m]) => r[m] && r[m].flag);
+    const rows = REGION_METRICS.map(([m, lab, f]) => { const v = r[m]; if (!v) return ''; return `<div class="row"><span>${lab}</span><span class="${v.flag?'bad':''}">${v.flag?'⚠ ':''}${f(v.current)} <small style="color:var(--mute)">(normal ${f(v.normal)})</small></span></div>`; }).join('');
+    return `<div class="reg ${flagged?'flag':''}"><h3>${r.region}<span class="badge ${flagged?'bad':'good'}">${flagged?'Needs attention':'Healthy'}</span></h3>${rows}</div>`;
+  }).join('');
+}
+
+function renderTicker(s) {
+  $('ticker').innerHTML = s.new_orders.slice(-9).reverse().map(o => `<span class="chip ${o.returned?'ret':''}" title="${esc(o.id)}">${o.region} · ${o.category} · ${nf0(o.revenue)}${o.returned?' · returned':''}</span>`).join('') || '<span class="empty">Waiting for orders…</span>';
+  $('tickerNote').textContent = s.new_orders.length ? 'latest of ' + s.orders_today + ' today' : '';
+}
+
+function renderStrategy(s) {
+  $('segments').innerHTML = s.segments.length ? '<table><tr><th>Customer tier</th><th>Customers</th><th style="width:34%">Share of revenue</th></tr>' + s.segments.map(f => { const e = f.evidence;
+    return `<tr><td><b>${e.segment}</b></td><td>${nf0(e.customers)} <small style="color:var(--mute)">(${e.customer_share_pct.toFixed(0)}%)</small></td><td><div class="bar"><i style="width:${e.revenue_share_pct}%"></i></div><small>${e.revenue_share_pct.toFixed(1)}%</small></td></tr>`; }).join('') + '</table>' : '<div class="empty">Segmentation not available yet.</div>';
+  $('matrix').innerHTML = s.matrix.length ? '<table><tr><th>Category</th><th>Role</th><th>Growth (180d)</th><th>Margin</th></tr>' + s.matrix.map(f => { const e = f.evidence;
+    return `<tr><td><b>${esc(e.item)}</b></td><td><span class="badge ${e.quadrant}">${e.quadrant}</span></td><td class="${e.growth_pct<0?'bad':'good'}">${e.growth_pct>0?'+':''}${e.growth_pct.toFixed(1)}%</td><td>${e.margin_pct.toFixed(1)}%</td></tr>`; }).join('') + '</table>' : '';
+  $('abc').textContent = s.abc.length ? s.abc[0].statement : '';
+}
+
+function renderForecast(s) {
+  const fc = s.forecast; if (!fc) { $('fc').innerHTML = '<div class="empty">Needs more history.</div>'; return; }
+  const r = fc.rows, W = 460, H = 210, L = 44, B = 26, T = 10, max = Math.max(...r.map(x => x.high)) * 1.05, bw = (W - L) / r.length, y = v => H - B - (v / max) * (H - B - T);
+  $('fc').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Eight week revenue forecast with uncertainty range">` + r.map((x, i) => { const cx = L + i*bw + bw/2;
+    return `<rect x="${cx-bw*.32}" y="${y(x.forecast)}" width="${bw*.64}" height="${H-B-y(x.forecast)}" fill="var(--blue)" opacity=".75" rx="2"><title>${x.week_ending}: ${nf0(x.forecast)} (${nf0(x.low)}–${nf0(x.high)})</title></rect>
+      <line x1="${cx}" x2="${cx}" y1="${y(x.low)}" y2="${y(x.high)}" stroke="currentColor" stroke-width="1.5" opacity=".6"/><text x="${cx}" y="${H-8}" text-anchor="middle" font-size="9.5" opacity=".6">${x.week_ending.slice(5)}</text>`; }).join('')
+    + `<text x="${L-6}" y="${y(max/1.05)+4}" text-anchor="end" font-size="10" opacity=".6">${nf0(max/1.05/1000)}k</text></svg>`;
+  $('fcNote').textContent = fc.facts.map(f => f.statement).join(' ');
+}
+
+function renderLog(s) {
+  const all = [...s.events, ...localEvents].sort((a, b) => (b.tick - a.tick) || (b.t||0) - (a.t||0));
+  $('log').innerHTML = all.slice(0, 60).map(e => `<div class="k-${e.kind}"><b>${e.kind}</b><span style="color:var(--mute)">${e.date}</span> ${esc(e.text)}</div>`).join('');
+}
+
+function showWhatif(f) {
+  const e = f.evidence;
+  $('wiOut').innerHTML = `<div class="verdict ${e.profit_change_pct >= 0 ? 'ok' : 'no'}"><b>${esc(f.statement)}</b></div>`;
+}
+
+/* ------------------------------------------------------------- live source */
+function startLive() {
+  stopLive(); if (paused) return;
+  es = new EventSource(`${API}/stream?interval=${+$('speed').value / 1000}`);
+  es.onmessage = ev => { const s = JSON.parse(ev.data); render(s); if (s.finished) { stopLive(); setMode('finished'); } };
+  es.onerror = () => { stopLive(); setMode('disconnected'); };
+  setMode('live');
+}
+function stopLive() { if (es) { es.close(); es = null; } }
+
+/* ---------------------------------------------------------- replay source */
+function replayStep() { if (paused) return; if (idx < snaps.length - 1) { idx++; show(); } else { setMode('finished'); } }
+function show() { $('scrub').value = idx; render(replayView(snaps[idx])); }
+function startReplay() { clearInterval(timer); timer = setInterval(replayStep, +$('speed').value); setMode(paused ? 'paused' : 'live'); }
+
+/* In replay, edits are applied client-side to the recorded numbers. */
+function replayView(s) {
+  const s2 = JSON.parse(JSON.stringify(s));
+  if (replayTargets) s2.company.targets = replayTargets;
+  const hb = {revenue:1, orders:1, aov:1, gross_margin_pct:1};
+  s2.kpis = s2.kpis.map(k => {
+    const m = k.id.split('.').pop(), e = k.evidence, t = s2.company.targets[m];
+    const worse = hb[m] ? -e.change_pct : e.change_pct; let sev = worse >= 20 ? 'alert' : worse >= 10 ? 'watch' : 'info';
+    const breach = t && (t.direction === 'at_least' ? e.current < t.value : e.current > t.value);
+    if (breach && sev !== 'alert') sev = 'watch';
+    const base = k.statement.replace(/; (below|above) the target of [\d.,]+\.$/, '.');
+    return {...k, severity: sev, statement: breach ? base.replace(/\.$/, `; ${t.direction==='at_least'?'below':'above'} the target of ${t.value.toFixed(1)}.`) : base};
+  });
+  const sevOf = (snap, m) => { const k = snap.kpis.find(x => x.id === 'coo.kpi.' + m), e = k.evidence, t = s2.company.targets[m];
+    const w = hb[m] ? -e.change_pct : e.change_pct, br = t && (t.direction === 'at_least' ? e.current < t.value : e.current > t.value);
+    return (w >= 10 || br) ? 1 : 0; };
+  const kAlerts = s2.kpis.filter(k => k.severity !== 'info').map(k => {
+    const m = k.id.split('.').pop(); let j = s2.tick; while (j > 0 && snaps[j-1] && sevOf(snaps[j-1], m)) j--;
+    return {...k, since_tick: j};
+  });
+  s2.alerts = [...s2.alerts.filter(a => !a.id.startsWith('coo.kpi.')), ...kAlerts].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === 'alert' ? -1 : 1));
+  const na = s2.alerts.filter(a => a.severity === 'alert'), nw = s2.alerts.filter(a => a.severity === 'watch');
+  s2.summary = `${s2.company.name} as of ${s2.sim_date}: ${na.length} alert(s) and ${nw.length} item(s) to watch.` + (na[0] ? ' Most urgent — ' + na[0].statement : nw[0] ? ' Worth watching — ' + nw[0].statement : ' No metric breaches its target or moves sharply.');
+  return s2;
+}
+
+/* ----------------------------------------- grounding gate (JS port, replay) */
+const NUM = /(?<![\w.])[-+]?\d[\d,]*(?:\.\d+)?/g, DATE = /\b\d{4}-\d{2}-\d{2}\b/g, CITE = /\[[^\]]*\]/g, LIST = /^\s*\d+[.)]\s/gm;
+function nums(t) { return (t.replace(CITE, ' ').replace(DATE, ' ').replace(LIST, '').match(NUM) || []).map(m => { const r = m.replace(/,/g, '').replace(/^\+/, ''); return [parseFloat(r), r.includes('.') ? r.split('.')[1].length : 0]; }); }
+function allowedOf(facts) { const a = new Set(); for (const f of facts) { for (const [v] of nums(f.statement)) { a.add(v); a.add(Math.abs(v)); } for (const v of Object.values(f.evidence || {})) if (typeof v === 'number') { a.add(v); a.add(Math.abs(v)); } } return a; }
+function matches(v, d, a) { const p = 10 ** d; for (const x of a) { if (Math.abs(x - v) < 1e-9 || (Math.round(x * p) / p === Math.round(v * p) / p && Math.abs(x - v) <= 0.5 / p + 1e-9)) return true; } return false; }
+function verifyJS(text, facts) {
+  const byId = Object.fromEntries(facts.map(f => [f.id, f])), all = allowedOf(facts), nn = nums(text);
+  const ungrounded = nn.filter(([v, d]) => !matches(v, d, all)).map(x => x[0]), mis = [], unc = [];
+  const sents = text.replace(/([.!?])\s+(\[[^\]]+\])/g, '$2$1').split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(Boolean);
+  for (const s of sents) { const fg = nums(s); if (!fg.length) continue;
+    const cited = [...s.matchAll(/\[([^\]]+)\]/g)].map(m => byId[m[1].trim()]).filter(Boolean);
+    if (!cited.length) { unc.push(s); continue; }
+    const loc = allowedOf(cited); if (fg.some(([v, d]) => !matches(v, d, loc))) mis.push(s); }
+  return {ok: !ungrounded.length && !mis.length && !unc.length, checked: nn.length, ungrounded, misattributed: mis, uncited: unc};
+}
+function showVerdict(r) {
+  const parts = [];
+  if (r.ungrounded.length) parts.push('Invented figure(s), not in any computed fact: <b>' + r.ungrounded.join(', ') + '</b>');
+  if (r.misattributed.length) parts.push('A figure belongs to a different fact than the one cited.');
+  if (r.uncited.length) parts.push('A sentence has figures but cites no fact.');
+  $('verdict').innerHTML = `<div class="verdict ${r.ok?'ok':'no'}"><b>${r.ok ? '✓ Accepted' : '✗ Rejected'}</b> — ${r.checked} figure(s) checked.${parts.length ? '<br>' + parts.join('<br>') : ' Every figure matches the fact it cites.'}</div>`;
+}
+
+/* ----------------------------------------------------------------- actions */
+function setMode(m) { const p = $('mode'); p.className = 'pill ' + (m === 'live' ? 'live' : m === 'paused' ? 'paused' : ''); p.textContent = m === 'live' ? (MODE === 'replay' ? 'LIVE REPLAY' : 'LIVE') : m.toUpperCase(); }
+function currentFacts() { const s = MODE === 'replay' ? replayView(snaps[idx]) : null; if (!s) return null;
+  return [...s.kpis, ...s.alerts, ...s.anomalies, ...s.segments, ...s.matrix, ...s.abc, ...(s.forecast ? s.forecast.facts : []), ...(s.whatif ? [s.whatif] : [])]; }
+function logLocal(kind, text) { const s = MODE === 'replay' ? snaps[idx] : {tick: +$('hTick').textContent, sim_date: $('hDate').textContent}; localEvents.push({kind, text, tick: s.tick, date: s.sim_date, t: Date.now()}); }
+async function api(path, opts) { const r = await fetch(API + path, {headers: {'Content-Type': 'application/json'}, ...opts}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j; }
+
+$('btnPause').onclick = () => { paused = !paused; $('btnPause').textContent = paused ? 'Resume' : 'Pause'; if (MODE === 'live') { paused ? (stopLive(), setMode('paused')) : startLive(); } else setMode(paused ? 'paused' : 'live'); };
+$('speed').onchange = () => MODE === 'live' ? startLive() : startReplay();
+$('btnReset').onclick = async () => { if (MODE === 'live') { stopLive(); localEvents = []; prevKpi = {}; delete $('wiOut').dataset.user; $('wiOut').textContent = ''; render(await api('/reset', {method: 'POST'})); paused = false; $('btnPause').textContent = 'Pause'; startLive(); } else { idx = 0; paused = false; $('btnPause').textContent = 'Pause'; localEvents = []; replayTargets = null; show(); startReplay(); } };
+$('scrub').oninput = e => { idx = +e.target.value; paused = true; $('btnPause').textContent = 'Resume'; setMode('paused'); show(); };
+
+$('btnTargets').onclick = async () => {
+  const body = {targets: {gross_margin_pct: {value: +$('t_gross_margin_pct').value, direction: 'at_least'}, return_rate_pct: {value: +$('t_return_rate_pct').value, direction: 'at_most'}, avg_delivery_days: {value: +$('t_avg_delivery_days').value, direction: 'at_most'}}};
+  try { if (MODE === 'live') render(await api('/company', {method: 'PUT', body: JSON.stringify(body)})); else { replayTargets = body.targets; logLocal('edit', 'Targets edited: margin ≥ ' + body.targets.gross_margin_pct.value + ', returns ≤ ' + body.targets.return_rate_pct.value + ', delivery ≤ ' + body.targets.avg_delivery_days.value + '.'); show(); } }
+  catch (e) { alert(e.message); }
+};
+$('btnInject').onclick = async () => {
+  if (MODE !== 'live') return;
+  try { render(await api('/inject', {method: 'POST', body: JSON.stringify({kind: $('incKind').value, region: $('incRegion').value, days: +$('incDays').value})})); } catch (e) { $('injectNote').textContent = e.message; }
+};
+$('btnWhatif').onclick = async () => {
+  const cat = $('wiCat').value, pct = +$('wiPct').value; $('wiOut').dataset.user = '1';
+  try {
+    let f;
+    if (MODE === 'live') f = await api('/whatif', {method: 'POST', body: JSON.stringify({category: cat, price_change_pct: pct})});
+    else { const key = cat + '|' + pct, tbl = snaps[idx].whatif_table || {}; f = tbl[key]; if (!f) throw new Error(tbl.__refused && tbl.__refused[cat] ? tbl.__refused[cat] : 'This recorded run has what-ifs for −20, −10, +10 and +20 only.'); }
+    showWhatif(f); if (MODE !== 'live') logLocal('whatif', `What-if run: ${cat} price ${pct > 0 ? '+' : ''}${pct}%.`);
+  } catch (e) { $('wiOut').innerHTML = `<div class="verdict no"><b>Refused.</b> ${esc(e.message)}</div>`; }
+};
+$('btnCheck').onclick = async () => {
+  const text = $('claim').value; try { showVerdict(MODE === 'live' ? await api('/check', {method: 'POST', body: JSON.stringify({text})}) : verifyJS(text, currentFacts())); } catch (e) { $('verdict').textContent = e.message; }
+};
+$('btnExFaith').onclick = () => { const f = (MODE === 'replay' ? currentFacts() : null); const k = f && f.find(x => x.id === 'coo.kpi.return_rate_pct');
+  $('claim').value = k ? `Return rate stood at ${k.evidence.current.toFixed(1)} percent against a target of ${(k.evidence.target ?? 6).toFixed(1)} [coo.kpi.return_rate_pct].` : 'Open the live state first, then edit the numbers in this sentence to match the Return rate KPI card [coo.kpi.return_rate_pct].'; };
+
+/* -------------------------------------------------------------------- boot */
+(async function boot() {
+  if (MODE === 'replay') {
+    const data = await (await fetch('snapshots.json')).json(); snaps = data; idx = 0;
+    $('scrub').style.display = ''; $('scrub').max = snaps.length - 1; $('btnInject').disabled = true;
+    $('injectNote').textContent = 'Recorded run: incidents were already injected at the ticks listed in the activity log. Run the backend locally to inject your own live.';
+    $('wiLab').textContent = 'Price change (−20, −10, 10, 20)'; $('wiPct').step = 10; $('wiPct').min = -20; $('wiPct').max = 20;
+    show(); startReplay();
+  } else {
+    try { render(await api('/state')); startLive(); } catch (e) { $('summary').textContent = 'Could not reach the API: ' + e.message; setMode('disconnected'); }
+  }
+})();
+</script>
+</body>
+</html>

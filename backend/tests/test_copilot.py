@@ -326,3 +326,93 @@ def test_api_brief_with_llm_requested_but_offline_falls_back(client: TestClient)
     res = client.post(f"/api/v1/copilot/{ds}/brief", json={"use_llm": True})
     assert res.status_code == 200
     assert res.json()["summary_source"] == "template" and res.json()["llm_rejected"]
+
+
+# --------------------------------------------------------------------------- #
+# Early-warning drift and the live engine
+# --------------------------------------------------------------------------- #
+
+@pytest.fixture(scope="module")
+def world():
+    frame, _ = generate(seed=11, end="2025-09-30")
+    return frame
+
+
+def test_drift_is_quiet_on_calm_days(world):
+    for day in ("2025-05-20", "2025-07-14", "2025-08-10"):
+        assert coo.detect_drift(prepare(world[world["order_date"] <= day])) == []
+
+
+def test_drift_catches_the_planted_return_spike_within_three_days(world):
+    # The West spike starts 2025-06-02. The weekly scan could not speak before ~06-08.
+    first = {}
+    for day in pd.date_range("2025-06-02", "2025-06-08"):
+        found = coo.detect_drift(prepare(world[world["order_date"] <= day]))
+        if any(f.evidence["group"] == "West" and f.evidence["metric"] == "return_rate_pct" for f in found):
+            first[str(day.date())] = True
+    assert min(first) <= "2025-06-05"
+
+
+def test_drift_needs_enough_orders_to_speak(world):
+    thin = prepare(world[(world["order_date"] <= "2025-06-05") & (world["region"] != "West")])
+    rows = coo.drift_table(thin, min_rows=10**6)
+    assert all(r["metric"] == "orders" for r in rows)  # rates are withheld on tiny samples
+
+
+@pytest.fixture()
+def engine():
+    from app.services.copilot.live import LiveEngine
+    return LiveEngine()
+
+
+def test_each_tick_releases_exactly_one_day(engine):
+    before, day = len(engine.released), engine.sim_date
+    snap = engine.tick()
+    assert snap["tick"] == 1 and engine.sim_date == day + pd.Timedelta(days=1)
+    assert len(engine.released) - before == snap["orders_today"]
+
+
+def test_injected_incident_is_detected_and_logged(engine):
+    engine.inject("return_spike", "West", 10)
+    seen = None
+    for _ in range(8):
+        snap = engine.tick()
+        if any(a["id"] == "coo.drift.return_rate_pct.West" for a in snap["alerts"]):
+            seen = snap["tick"]; break
+    assert seen is not None and seen <= 6
+    assert any(e["kind"] == "inject" for e in snap["events"]) and any(e["kind"] == "alert" for e in snap["events"])
+
+
+def test_injection_only_touches_the_future(engine):
+    engine.tick(); engine.tick()
+    already = engine.released.copy()
+    engine.inject("delivery_delay", "East", 5)
+    assert engine.released.equals(already)
+
+
+def test_editing_targets_rejudges_kpis_and_logs_it(engine):
+    ids = lambda s: {a["id"] for a in s["alerts"]}
+    assert "coo.kpi.gross_margin_pct" in ids(engine.snapshot())
+    snap = engine.set_targets({"gross_margin_pct": {"value": 10, "direction": "at_least"}})
+    assert "coo.kpi.gross_margin_pct" not in ids(snap)
+    assert any(e["kind"] == "edit" for e in snap["events"])
+
+
+def test_snapshot_is_valid_json_with_no_nan(engine):
+    import json
+    json.loads(json.dumps(engine.tick()), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+
+
+def test_live_grounding_check_uses_current_facts(engine):
+    engine.tick()
+    bad = engine.check_text("Return rate stood at 77.7 percent [coo.kpi.return_rate_pct].")
+    assert not bad.ok and 77.7 in bad.ungrounded
+
+
+def test_api_live_endpoints(client: TestClient):
+    base = "/api/v1/copilot/live"
+    assert client.post(base + "/reset").status_code == 200
+    assert client.get(base + "/stream?interval=0.2&max_ticks=2").text.count("data: ") == 2
+    assert client.post(base + "/inject", json={"kind": "return_spike", "region": "West"}).status_code == 200
+    assert client.post(base + "/inject", json={"kind": "nope", "region": "West"}).status_code == 422
+    assert "<html" in client.get(base + "/dashboard").text

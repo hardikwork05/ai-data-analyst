@@ -31,6 +31,26 @@ Only `order_date` and `revenue` (or `quantity` + `unit_price`) are required.
 Anything that cannot be computed because a column is missing is listed under
 **Could not assess** in the brief — never guessed.
 
+## Live dashboard
+
+Real-time view of the whole pipeline: orders arrive one simulated day per tick, and
+every number, alert and chart is recomputed from the data released so far.
+
+```bash
+cd backend && SECRET_KEY=any-long-random-string uvicorn app.main:app --port 8030
+# open  http://localhost:8030/api/v1/copilot/live/dashboard
+```
+
+What you can do in it: edit company targets (verdicts change instantly), inject an
+incident (return spike, delivery delay, demand drop) and watch how fast it is caught,
+run price what-ifs, and test sentences against the grounding gate. The activity log
+records every alert raised or cleared and every edit.
+
+`python -m evaluation.record_live` records a run of the same engine and writes
+`docs/live-demo/` — the same page, replaying the recording, for sharing without a server.
+Early-warning drift (`coo.detect_drift`) caught the planted West return spike on its
+third day; the weekly scan could not have spoken before the week ended.
+
 ## How it works — the ideas to teach, in order
 
 | # | Idea | Plain-language version | Code |

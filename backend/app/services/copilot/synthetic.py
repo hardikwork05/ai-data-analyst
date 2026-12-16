@@ -44,9 +44,10 @@ PLANTED = [
 ]
 
 
-def generate(seed: int = 7) -> tuple[pd.DataFrame, list[PlantedIssue]]:
+def generate(seed: int = 7, end: pd.Timestamp | str = END) -> tuple[pd.DataFrame, list[PlantedIssue]]:
+    """`end` can run past the default so a live feed has future days to release."""
     rng = np.random.default_rng(seed)
-    days = pd.date_range(START, END, freq="D")
+    days = pd.date_range(START, pd.Timestamp(end), freq="D")
     n_customers = 1500
 
     weight = rng.lognormal(0.0, 1.0, n_customers)

@@ -310,3 +310,110 @@ def forecast_revenue(p: Prepared, horizon_weeks: int = 8) -> tuple[list[Fact], p
         ),
     ]
     return facts, out
+
+
+# --------------------------------------------------------------------------- #
+# Early-warning drift (for live monitoring)
+# --------------------------------------------------------------------------- #
+
+_DRIFT_METRICS = {
+    # metric: (label, bad direction)
+    "return_rate_pct": ("return rate (%)", "up"),
+    "avg_delivery_days": ("average delivery time (days)", "up"),
+    "orders": ("order volume", "down"),
+}
+
+
+def drift_table(
+    p: Prepared,
+    *,
+    window_days: int = 7,
+    baseline_days: int = 120,
+    min_rows: int = 15,
+    by: str = "region",
+) -> list[dict]:
+    """The latest rolling window per group, compared with its own recent past.
+
+    The weekly anomaly scan cannot speak until a week is complete. This looks at
+    the trailing `window_days` ending today, and asks how unusual that is against
+    the same window sliding over the previous `baseline_days`. A sudden problem
+    therefore shows up within a few days rather than at the end of the week.
+    """
+    p.need(by)
+    frame = p.frame
+    as_of = frame["order_date"].max().normalize()
+    rows: list[dict] = []
+    for group, sub in frame.groupby(by):
+        idx = pd.date_range(as_of - pd.Timedelta(days=baseline_days + window_days), as_of, freq="D")
+        s = sub.set_index("order_date")
+        parts = {"n": s["revenue"].resample("D").size()}
+        if "returned" in p.available:
+            parts["ret"] = s["returned"].resample("D").sum()
+        if "delivery_days" in p.available:
+            parts["dsum"] = s["delivery_days"].resample("D").sum()
+        daily = pd.DataFrame(parts).reindex(idx, fill_value=0)
+        roll = daily.rolling(window_days).sum()
+        enough = roll["n"] >= min_rows
+
+        series: dict[str, pd.Series] = {"orders": roll["n"].astype(float)}
+        if "ret" in roll:
+            series["return_rate_pct"] = (roll["ret"] / roll["n"] * 100).where(enough)
+        if "dsum" in roll:
+            series["avg_delivery_days"] = (roll["dsum"] / roll["n"]).where(enough)
+
+        for metric, values in series.items():
+            label, bad = _DRIFT_METRICS[metric]
+            current = values.loc[as_of]
+            base = values.loc[: as_of - pd.Timedelta(days=window_days)].dropna()
+            if len(base) < 30 or pd.isna(current):
+                continue
+            med = float(base.median())
+            mad = float((base - med).abs().median())
+            scale = max(1.4826 * mad, 0.05 * abs(med), 1e-9)
+            z = (float(current) - med) / scale
+            effect = abs(float(current) - med) / abs(med) * 100 if med else 0.0
+            rows.append({
+                "group": str(group), "metric": metric, "label": label, "bad": bad,
+                "current": float(current), "normal": med, "z": z, "effect_pct": effect,
+                "window_days": window_days, "as_of": str(as_of.date()),
+            })
+    return rows
+
+
+def detect_drift(
+    p: Prepared,
+    *,
+    z_threshold: float = 4.0,
+    min_effect_pct: float = 25.0,
+    **kwargs,
+) -> list[Fact]:
+    """Early warnings: groups whose latest window is far from their normal."""
+    facts: list[Fact] = []
+    for r in drift_table(p, **kwargs):
+        if abs(r["z"]) < z_threshold or r["effect_pct"] < min_effect_pct:
+            continue
+        direction = "up" if r["z"] > 0 else "down"
+        facts.append(
+            Fact(
+                id=f"coo.drift.{r['metric']}.{r['group']}",
+                domain="coo",
+                kind="drift",
+                severity="alert" if direction == r["bad"] else "watch",
+                statement=(
+                    f"{r['group']}: {r['label']} over the last {r['window_days']} days is "
+                    f"{r['current']:,.1f} against a normal {r['normal']:,.1f} "
+                    f"(robust z-score {r['z']:+.1f}) — early warning."
+                ),
+                evidence={
+                    "group": r["group"], "metric": r["metric"], "current": round(r["current"], 3),
+                    "normal_level": round(r["normal"], 3), "robust_z": round(r["z"], 2),
+                    "effect_pct": round(r["effect_pct"], 1), "window_days": r["window_days"],
+                    "as_of": r["as_of"],
+                },
+                method=(
+                    f"Trailing {r['window_days']}-day {r['label']} per group, compared with the same "
+                    "window slid over the previous 120 days; flagged on robust (MAD) z-score and size."
+                ),
+            )
+        )
+    return facts

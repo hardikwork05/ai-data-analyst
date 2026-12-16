@@ -43,5 +43,8 @@ def _native(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return [_native(v) for v in value]
     if hasattr(value, "item") and not isinstance(value, (str, bytes)):
-        return value.item()
+        value = value.item()
+    # NaN/Infinity are not valid JSON; browsers' JSON.parse rejects them.
+    if isinstance(value, float) and (value != value or value in (float("inf"), float("-inf"))):
+        return None
     return value
